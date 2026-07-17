@@ -322,13 +322,13 @@ function updateCustomLabels() {
 function getPairRate(from, to, cb) {
   if (from === to) { cb(1); return; }
   if (rateCache[from] && rateCache[from][to] !== undefined) { cb(rateCache[from][to]); return; }
-  fetch('https://api.frankfurter.dev/v1/latest?base=' + from + '&symbols=' + to)
+  fetch('https://open.er-api.com/v6/latest/' + from)
     .then(function(res) { return res.json(); })
     .then(function(data) {
       if (data && data.rates && data.rates[to] !== undefined) {
         rateCache[from] = rateCache[from] || {};
         rateCache[from][to] = data.rates[to];
-        fxStatus.textContent = 'Live rate as of ' + (data.date || 'today');
+        fxStatus.textContent = 'Live rate as of ' + (data.time_last_update_utc || 'today');
         cb(data.rates[to]);
       } else {
         throw new Error('no rate');
