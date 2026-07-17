@@ -322,7 +322,7 @@ function updateCustomLabels() {
 function getPairRate(from, to, cb) {
   if (from === to) { cb(1); return; }
   if (rateCache[from] && rateCache[from][to] !== undefined) { cb(rateCache[from][to]); return; }
-  fetch('https://api.frankfurter.app/latest?from=' + from + '&to=' + to)
+  fetch('https://api.frankfurter.dev/v1/latest?base=' + from + '&symbols=' + to)
     .then(function(res) { return res.json(); })
     .then(function(data) {
       if (data && data.rates && data.rates[to] !== undefined) {
