@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Calculator</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --card: #ffffff;
+    --border: #eceae4;
+    --text: #1c1c1a;
+    --text-secondary: #78766e;
+    --text-muted: #a8a69d;
+    --accent: #1d6f52;
+    --accent-soft: #e8f2ee;
+    --shadow: 0 1px 2px rgba(20,20,15,0.04), 0 4px 16px rgba(20,20,15,0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0 auto;
+    padding: 32px 18px 60px;
+    max-width: 460px;
+  }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .label {
+    font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--text-muted); margin: 0;
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  input[type=number], select {
+    padding: 11px 12px; font-size: 17px; font-weight: 500; border: 1px solid var(--border);
+    border-radius: 11px; background: var(--bg); color: var(--text);
+    -webkit-appearance: none; appearance: none; transition: border-color .15s ease;
+  }
+  input[type=number]:focus, select:focus, input[type=time]:focus { outline: none; border-color: var(--accent); }
+  input[type=number] { width: 108px; }
+  .unit { font-size: 13px; font-weight: 500; color: var(--text-secondary); min-width: 22px; }
+  .arrow { color: var(--text-muted); font-size: 15px; }
+  .sub-note { font-size: 12px; color: var(--text-muted); margin: 12px 0 0; }
+
+  .switch { position: relative; display: inline-block; width: 40px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #dedcd4; border-radius: 24px; transition: background .15s ease; }
+  .slider::before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: transform .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+  .switch-row { display: flex; align-items: center; gap: 10px; }
+  .switch-label { font-size: 13px; color: var(--text-secondary); }
+
+  .fx-row {
+    display: flex; align-items: center; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 12px; gap: 10px;
+  }
+  .fx-row select {
+    border: none; background: transparent; font-size: 14px; font-weight: 600; padding: 0;
+    color: var(--text); width: auto; flex-shrink: 0;
+  }
+  .fx-row input {
+    border: none; background: transparent; font-size: 20px; font-weight: 600; padding: 0;
+    text-align: right; width: 100%; color: var(--text);
+  }
+  .fx-row input:focus, .fx-row select:focus { outline: none; }
+  .fx-swap-wrap { display: flex; justify-content: center; margin: 6px 0; }
+  .fx-swap-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--card); color: var(--text-secondary); font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s ease;
+  }
+  .fx-swap-btn:active { transform: rotate(180deg); }
+
+  .custom-rate-row {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); flex-wrap: wrap;
+  }
+  .custom-rate-row.visible { display: flex; }
+  .custom-rate-row input {
+    width: 90px; padding: 7px 9px; font-size: 14px; font-weight: 600; border: 1px solid var(--border);
+    border-radius: 9px; background: var(--bg); color: var(--text);
+  }
+  .custom-rate-row input:focus { outline: none; border-color: var(--accent); }
+
+  .clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .clock-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .clock-loc { font-size: 11px; font-weight: 600; color: var(--text-muted); margin: 0 0 4px; }
+  .clock-time { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .clock-date { font-size: 11px; color: var(--text-muted); margin: 4px 0 0; }
+
+  .time-picker-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .time-picker-row input[type=time] {
+    padding: 10px 12px; font-size: 15px; border: 1px solid var(--border); border-radius: 11px;
+    background: var(--bg); color: var(--text);
+  }
+  .live-btn {
+    padding: 9px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+    border-radius: 11px; background: var(--bg); color: var(--text-secondary); cursor: pointer; transition: all .15s ease;
+  }
+  .live-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .footer-note { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 20px; }
+
+  .a2hs-banner {
+    display: none;
+    background: var(--accent-soft);
+    border: 1px solid #bfe0d2;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+    position: relative;
+  }
+  .a2hs-banner.visible { display: block; }
+  .a2hs-banner strong { color: var(--accent); }
+  .a2hs-close {
+    position: absolute; top: 8px; right: 10px; border: none; background: none;
+    color: var(--text-muted); font-size: 16px; cursor: pointer; padding: 4px;
+  }
+  .a2hs-arrow {
+    position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 26px; color: var(--accent); display: none; animation: bounce 1.4s infinite;
+  }
+  .a2hs-arrow.visible { display: block; }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="a2hs-banner" id="a2hs-banner">
+  <button class="a2hs-close" id="a2hs-close" aria-label="Dismiss">&times;</button>
+  <strong>Add this to your Home Screen:</strong> tap the Share icon <span style="font-size:15px;">&#9633;&#8593;</span> in the toolbar below, then scroll down and tap <strong>"Add to Home Screen."</strong>
+</div>
+<div class="a2hs-arrow" id="a2hs-arrow">&#8595;</div>
+
+<h1>Quick calculator</h1>
+
+<div class="card">
+  <div class="card-head"><p class="label">Weight</p></div>
+  <div class="row">
+    <input type="number" id="lbs" value="0" inputmode="decimal">
+    <span class="unit">lbs</span>
+    <span class="arrow">&#8596;</span>
+    <input type="number" id="kg" value="0" inputmode="decimal">
+    <span class="unit">kg</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><p class="label">Time across locations</p></div>
+  <div class="time-picker-row">
+    <select id="ref-zone"></select>
+    <input type="time" id="ref-time">
+    <button class="live-btn active" id="live-toggle">Live</button>
+  </div>
+  <div class="clocks" id="clocks"></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <p class="label">Currency</p>
+    <div class="switch-row">
+      <span class="switch-label">My rate</span>
+      <label class="switch">
+        <input type="checkbox" id="custom-rate-toggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="fx-row">
+    <select id="fx-from"></select>
+    <input type="number" id="fx-amount" value="0" inputmode="decimal">
+  </div>
+
+  <div class="fx-swap-wrap">
+    <button class="fx-swap-btn" id="fx-swap" aria-label="Swap currencies">&#8645;</button>
+  </div>
+
+  <div class="fx-row">
+    <select id="fx-to"></select>
+    <input type="number" id="fx-result" inputmode="decimal">
+  </div>
+
+  <div class="custom-rate-row" id="custom-rate-row">
+    <span id="custom-rate-label">1 USD =</span>
+    <input type="number" id="custom-rate-value" step="0.0001">
+    <span id="custom-rate-target">GBP</span>
+  </div>
+
+  <p class="sub-note" id="fx-status">Loading live rates...</p>
+</div>
+
+<div class="card">
+  <div class="card-head"><p class="label">Distance</p></div>
+  <div class="fx-row">
+    <select id="len-from"></select>
+    <input type="number" id="len-amount" value="0" inputmode="decimal">
+  </div>
+  <div class="fx-swap-wrap">
+    <button class="fx-swap-btn" id="len-swap" aria-label="Swap units">&#8645;</button>
+  </div>
+  <div class="fx-row">
+    <select id="len-to"></select>
+    <input type="number" id="len-result" inputmode="decimal">
+  </div>
+</div>
+
+<p class="footer-note">Add to home screen for one-tap access on mobile.</p>
+
+<script>
+function round(n, d) {
+  var f = Math.pow(10, d);
+  return Math.round(n * f) / f;
+}
+
+var lbsEl = document.getElementById('lbs');
+var kgEl = document.getElementById('kg');
+lbsEl.addEventListener('input', function() { kgEl.value = round((parseFloat(lbsEl.value)||0) * 0.453592, 2); });
+kgEl.addEventListener('input', function() { lbsEl.value = round((parseFloat(kgEl.value)||0) / 0.453592, 2); });
+
+var LENGTH_UNITS = {
+  mm: { label: 'Millimetres', toM: 0.001 },
+  cm: { label: 'Centimetres', toM: 0.01 },
+  m:  { label: 'Metres',  toM: 1 },
+  km: { label: 'Kilometres', toM: 1000 },
+  in: { label: 'Inches', toM: 0.0254 },
+  ft: { label: 'Feet', toM: 0.3048 },
+  yd: { label: 'Yards', toM: 0.9144 },
+  mi: { label: 'Miles', toM: 1609.344 }
+};
+var LENGTH_ORDER = ['mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi'];
+
+var lenFromEl = document.getElementById('len-from');
+var lenToEl = document.getElementById('len-to');
+var lenAmountEl = document.getElementById('len-amount');
+var lenResultEl = document.getElementById('len-result');
+var lenSwapBtn = document.getElementById('len-swap');
+
+LENGTH_ORDER.forEach(function(u) {
+  var o1 = document.createElement('option'); o1.value = u; o1.textContent = LENGTH_UNITS[u].label;
+  lenFromEl.appendChild(o1);
+  var o2 = document.createElement('option'); o2.value = u; o2.textContent = LENGTH_UNITS[u].label;
+  lenToEl.appendChild(o2);
+});
+lenFromEl.value = 'm';
+lenToEl.value = 'in';
+
+function lenConvert(value, from, to) {
+  var meters = value * LENGTH_UNITS[from].toM;
+  return meters / LENGTH_UNITS[to].toM;
+}
+function lenForward() {
+  var amount = parseFloat(lenAmountEl.value) || 0;
+  lenResultEl.value = round(lenConvert(amount, lenFromEl.value, lenToEl.value), 4);
+}
+function lenBackward() {
+  var result = parseFloat(lenResultEl.value) || 0;
+  lenAmountEl.value = round(lenConvert(result, lenToEl.value, lenFromEl.value), 4);
+}
+lenAmountEl.addEventListener('input', lenForward);
+lenResultEl.addEventListener('input', lenBackward);
+lenFromEl.addEventListener('change', lenForward);
+lenToEl.addEventListener('change', lenForward);
+lenSwapBtn.addEventListener('click', function() {
+  var f = lenFromEl.value, t = lenToEl.value;
+  lenFromEl.value = t; lenToEl.value = f;
+  lenForward();
+});
+lenForward();
+
+var CURRENCIES = ['USD', 'GBP', 'EUR', 'MYR', 'SGD', 'AUD', 'CAD', 'JPY', 'CNY', 'HKD', 'CHF', 'NZD'];
+
+var fxFromEl = document.getElementById('fx-from');
+var fxToEl = document.getElementById('fx-to');
+var fxAmountEl = document.getElementById('fx-amount');
+var fxResultEl = document.getElementById('fx-result');
+var fxStatus = document.getElementById('fx-status');
+var customToggle = document.getElementById('custom-rate-toggle');
+var customRow = document.getElementById('custom-rate-row');
+var customLabel = document.getElementById('custom-rate-label');
+var customTarget = document.getElementById('custom-rate-target');
+var customValueEl = document.getElementById('custom-rate-value');
+var fxSwapBtn = document.getElementById('fx-swap');
+
+CURRENCIES.forEach(function(c) {
+  var o1 = document.createElement('option'); o1.value = c; o1.textContent = c;
+  fxFromEl.appendChild(o1);
+  var o2 = document.createElement('option'); o2.value = c; o2.textContent = c;
+  fxToEl.appendChild(o2);
+});
+fxFromEl.value = 'USD';
+fxToEl.value = 'GBP';
+
+var rateCache = {};
+var usingCustom = false;
+var customRateValue = 0.78;
+
+function updateCustomLabels() {
+  customLabel.textContent = '1 ' + fxFromEl.value + ' =';
+  customTarget.textContent = fxToEl.value;
+}
+
+function getPairRate(from, to, cb) {
+  if (from === to) { cb(1); return; }
+  if (rateCache[from] && rateCache[from][to] !== undefined) { cb(rateCache[from][to]); return; }
+  fetch('https://api.frankfurter.app/latest?from=' + from + '&to=' + to)
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (data && data.rates && data.rates[to] !== undefined) {
+        rateCache[from] = rateCache[from] || {};
+        rateCache[from][to] = data.rates[to];
+        fxStatus.textContent = 'Live rate as of ' + (data.date || 'today');
+        cb(data.rates[to]);
+      } else {
+        throw new Error('no rate');
+      }
+    })
+    .catch(function() {
+      fxStatus.textContent = 'Could not fetch a live rate \u2014 check your connection or enter your own rate above.';
+      cb(null);
+    });
+}
+
+function convertForward() {
+  var amount = parseFloat(fxAmountEl.value) || 0;
+  if (usingCustom) {
+    fxResultEl.value = round(amount * customRateValue, 2);
+    return;
+  }
+  getPairRate(fxFromEl.value, fxToEl.value, function(rate) {
+    if (rate !== null) fxResultEl.value = round(amount * rate, 2);
+  });
+}
+
+function convertBackward() {
+  var result = parseFloat(fxResultEl.value) || 0;
+  if (usingCustom) {
+    fxAmountEl.value = customRateValue ? round(result / customRateValue, 2) : 0;
+    return;
+  }
+  getPairRate(fxToEl.value, fxFromEl.value, function(rate) {
+    if (rate !== null) fxAmountEl.value = round(result * rate, 2);
+  });
+}
+
+fxAmountEl.addEventListener('input', convertForward);
+fxResultEl.addEventListener('input', convertBackward);
+
+fxFromEl.addEventListener('change', function() {
+  updateCustomLabels();
+  if (usingCustom) {
+    getPairRate(fxFromEl.value, fxToEl.value, function(rate) {
+      if (rate !== null) { customRateValue = rate; customValueEl.value = rate; }
+      convertForward();
+    });
+  } else {
+    convertForward();
+  }
+});
+fxToEl.addEventListener('change', function() {
+  updateCustomLabels();
+  if (usingCustom) {
+    getPairRate(fxFromEl.value, fxToEl.value, function(rate) {
+      if (rate !== null) { customRateValue = rate; customValueEl.value = rate; }
+      convertForward();
+    });
+  } else {
+    convertForward();
+  }
+});
+
+fxSwapBtn.addEventListener('click', function() {
+  var f = fxFromEl.value, t = fxToEl.value;
+  fxFromEl.value = t; fxToEl.value = f;
+  updateCustomLabels();
+  if (usingCustom) {
+    getPairRate(fxFromEl.value, fxToEl.value, function(rate) {
+      if (rate !== null) { customRateValue = rate; customValueEl.value = rate; }
+      convertForward();
+    });
+  } else {
+    convertForward();
+  }
+});
+
+customToggle.addEventListener('change', function() {
+  usingCustom = customToggle.checked;
+  updateCustomLabels();
+  if (usingCustom) {
+    customRow.classList.add('visible');
+    getPairRate(fxFromEl.value, fxToEl.value, function(rate) {
+      customRateValue = rate !== null ? rate : customRateValue;
+      customValueEl.value = customRateValue;
+      fxStatus.textContent = 'Using your own rate';
+      convertForward();
+    });
+  } else {
+    customRow.classList.remove('visible');
+    fxStatus.textContent = 'Fetching live rate...';
+    convertForward();
+  }
+});
+
+customValueEl.addEventListener('input', function() {
+  customRateValue = parseFloat(customValueEl.value) || 0;
+  if (usingCustom) convertForward();
+});
+
+updateCustomLabels();
+convertForward();
+
+var zones = [
+  { label: 'UK', tz: 'Europe/London' },
+  { label: 'Malaysia', tz: 'Asia/Kuala_Lumpur' },
+  { label: 'Richmond / New York', tz: 'America/New_York' },
+  { label: 'Cayman Islands', tz: 'America/Cayman' }
+];
+
+var refZoneEl = document.getElementById('ref-zone');
+var refTimeEl = document.getElementById('ref-time');
+var liveToggle = document.getElementById('live-toggle');
+var isLive = true;
+var liveTimer = null;
+
+zones.forEach(function(z) {
+  var opt = document.createElement('option');
+  opt.value = z.tz;
+  opt.textContent = z.label;
+  refZoneEl.appendChild(opt);
+});
+refZoneEl.value = zones[0].tz;
+
+function tzOffsetMinutes(date, tz) {
+  var dtf = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hour12: false,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  var parts = dtf.formatToParts(date).reduce(function(acc, p) { acc[p.type] = p.value; return acc; }, {});
+  var hourVal = parts.hour === '24' ? 0 : parseInt(parts.hour, 10);
+  var asUTC = Date.UTC(parts.year, parts.month - 1, parts.day, hourVal, parts.minute, parts.second);
+  return (asUTC - date.getTime()) / 60000;
+}
+
+function renderClocksAt(baseDate) {
+  var container = document.getElementById('clocks');
+  container.innerHTML = '';
+  zones.forEach(function(z) {
+    var timeStr = new Intl.DateTimeFormat('en-GB', { timeZone: z.tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(baseDate);
+    var dateStr = new Intl.DateTimeFormat('en-GB', { timeZone: z.tz, weekday: 'short', day: 'numeric', month: 'short' }).format(baseDate);
+    var card = document.createElement('div');
+    card.className = 'clock-card';
+    card.innerHTML = '<p class="clock-loc">' + z.label + '</p><p class="clock-time">' + timeStr + '</p><p class="clock-date">' + dateStr + '</p>';
+    container.appendChild(card);
+  });
+}
+
+function updateRefTimeField(baseDate) {
+  var timeStr = new Intl.DateTimeFormat('en-GB', { timeZone: refZoneEl.value, hour: '2-digit', minute: '2-digit', hour12: false }).format(baseDate);
+  refTimeEl.value = timeStr;
+}
+
+function goLive() {
+  isLive = true;
+  liveToggle.classList.add('active');
+  liveToggle.textContent = 'Live';
+  tick();
+  liveTimer = setInterval(tick, 30000);
+}
+function stopLive() {
+  isLive = false;
+  liveToggle.classList.remove('active');
+  liveToggle.textContent = 'Set time';
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+}
+function tick() {
+  var now = new Date();
+  updateRefTimeField(now);
+  renderClocksAt(now);
+}
+liveToggle.addEventListener('click', function() { if (isLive) { stopLive(); } else { goLive(); } });
+
+function applyManualTime() {
+  stopLive();
+  var tz = refZoneEl.value;
+  var timeVal = refTimeEl.value || '12:00';
+  var hh = parseInt(timeVal.split(':')[0], 10);
+  var mm = parseInt(timeVal.split(':')[1], 10);
+  var now = new Date();
+  var offsetMin = tzOffsetMinutes(now, tz);
+  var todayUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hh, mm, 0);
+  var candidate = new Date(todayUTC - offsetMin * 60000);
+  var offsetMin2 = tzOffsetMinutes(candidate, tz);
+  candidate = new Date(todayUTC - offsetMin2 * 60000);
+  renderClocksAt(candidate);
+}
+refZoneEl.addEventListener('change', function() { if (isLive) { tick(); } else { applyManualTime(); } });
+refTimeEl.addEventListener('input', applyManualTime);
+
+goLive();
+
+(function() {
+  var isStandalone = window.navigator.standalone === true;
+  var ua = window.navigator.userAgent;
+  var isIOS = /iPad|iPhone|iPod/.test(ua);
+  var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+
+  if (isIOS && isSafari && !isStandalone) {
+    var dismissed = false;
+    try { dismissed = sessionStorage.getItem('a2hsDismissed') === '1'; } catch (e) {}
+    if (!dismissed) {
+      document.getElementById('a2hs-banner').classList.add('visible');
+      document.getElementById('a2hs-arrow').classList.add('visible');
+    }
+  }
+
+  var closeBtn = document.getElementById('a2hs-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function() {
+      document.getElementById('a2hs-banner').classList.remove('visible');
+      document.getElementById('a2hs-arrow').classList.remove('visible');
+      try { sessionStorage.setItem('a2hsDismissed', '1'); } catch (e) {}
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
